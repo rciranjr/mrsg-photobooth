@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MRSG "Hues of Blues" Yearend Photobooth Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #040b1c;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Animated subtle sparkles in header */
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.85) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.15) rotate(12deg); }
+    }
+    .sparkle-1 { animation: twinkle 3.2s infinite ease-in-out; }
+    .sparkle-2 { animation: twinkle 4.1s infinite ease-in-out 0.8s; }
+    .sparkle-3 { animation: twinkle 2.8s infinite ease-in-out 1.5s; }
+    .sparkle-4 { animation: twinkle 3.7s infinite ease-in-out 2.1s; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #071330; }
+    ::-webkit-scrollbar-thumb { background: #1e3a8a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+
+    /* Flash overlay animation */
+    @keyframes cameraFlash {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+    .flash-active {
+      animation: cameraFlash 0.55s ease-out forwards;
+    }
+
+    /* Shimmering silver/blue border effect */
+    .party-card {
+      background: linear-gradient(145deg, rgba(13, 33, 79, 0.85), rgba(7, 19, 48, 0.95));
+      border: 1px solid rgba(148, 197, 255, 0.22);
+      box-shadow: 0 12px 32px -8px rgba(2, 8, 23, 0.75);
+    }
+
+    /* Mirrored video preview for selfie camera */
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+
+    /* Safe area spacing for iOS/Android bottom navigation bars */
+    .pb-safe {
+      padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 lg:pb-8 bg-[radial-gradient(ellipse_at_top,_#0f2964_0%,_#061029_55%,_#030816_100%)] text-slate-100 selection:bg-sky-500 selection:text-white">
+
+  <!-- Toast / Status Notification Banner (Replaces alert()) -->
+  <div id="toast-container" class="fixed top-4 sm:bottom-5 sm:top-auto right-4 sm:right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Custom Confirmation Modal (Replaces confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="party-card rounded-2xl max-w-md w-full p-6 border border-sky-400/30 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-white">Clear All Photos?</h3>
+      </div>
+      <p class="text-sm text-slate-300 mb-6">This will remove all 6 photos currently loaded into your photobooth strips so you can start fresh.</p>
+      <div class="flex justify-end gap-3">
+        <button id="cancel-clear-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Cancel</button>
+        <button id="confirm-clear-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-900/40 transition">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Built-In Booth QR Code Modal -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="party-card rounded-3xl max-w-sm w-full p-6 border border-sky-300/35 shadow-[0_0_50px_rgba(56,189,248,0.25)] text-center relative">
+      <button id="close-qr-btn" type="button" class="absolute top-4 right-4 p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white transition" aria-label="Close QR Modal">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-400/15 border border-sky-300/30 text-sky-200 text-[11px] font-bold tracking-widest uppercase mb-2">
+        <span>✦</span>
+        <span>Scan to Join Booth</span>
+        <span>✦</span>
+      </div>
+      <h3 class="text-xl font-black text-white mb-1">Hues of Blues Photobooth</h3>
+      <p class="text-xs text-slate-300 mb-4">Scan with any phone camera—no sign-in required!</p>
+
+      <!-- QR Code Render Container -->
+      <div class="bg-white p-4 rounded-2xl inline-flex items-center justify-center shadow-xl mx-auto mb-4">
+        <div id="qr-code-box"></div>
+      </div>
+
+      <p id="qr-url-display" class="text-[11px] font-mono text-sky-300/90 break-all bg-slate-950/70 px-3 py-2 rounded-xl border border-sky-400/20 mb-4"></p>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="copy-link-btn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-600/70 transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Copy Link</span>
+        </button>
+        <button id="download-qr-btn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-400 to-blue-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 shadow-lg transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Save QR PNG</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Camera Capture Modal -->
+  <div id="camera-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-6">
+    <div class="party-card rounded-3xl max-w-xl w-full overflow-hidden border border-sky-300/30 shadow-[0_0_50px_rgba(56,189,248,0.2)] flex flex-col">
+      <!-- Modal Header -->
+      <div class="px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-900/80 border-b border-sky-400/20 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-sky-400 animate-ping"></span>
+          <div>
+            <h3 id="camera-modal-title" class="font-bold text-sm sm:text-lg text-white tracking-wide">Live Booth — Frame 1</h3>
+            <p id="camera-mode-subtitle" class="text-[11px] text-sky-300 hidden">Auto-Booth Sequence: Snapping all 6 poses!</p>
+          </div>
+        </div>
+        <button id="close-camera-btn" type="button" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition" aria-label="Close Camera">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Camera Viewport -->
+      <div class="relative bg-black aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
+        <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover mirror-video"></video>
+        
+        <!-- Framing Guide Overlay -->
+        <div class="absolute inset-4 border-2 border-dashed border-sky-300/40 rounded-2xl pointer-events-none flex items-end justify-center pb-3">
+          <span class="px-3 py-1 rounded-full bg-slate-950/70 text-[11px] font-medium text-sky-200 backdrop-blur-sm">Center faces inside frame</span>
+        </div>
+
+        <!-- Countdown Overlay -->
+        <div id="countdown-overlay" class="hidden absolute inset-0 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
+          <span id="countdown-number" class="text-8xl sm:text-9xl font-black text-white drop-shadow-[0_0_25px_rgba(56,189,248,0.95)] scale-110 transition-transform">3</span>
+        </div>
+
+        <!-- Camera White Flash Overlay -->
+        <div id="flash-overlay" class="hidden absolute inset-0 bg-white pointer-events-none"></div>
+
+        <!-- Camera Error State -->
+        <div id="camera-error-box" class="hidden absolute inset-0 bg-slate-900/95 p-6 flex flex-col items-center justify-center text-center">
+          <svg class="w-12 h-12 text-sky-400 mb-3" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <p id="camera-error-msg" class="text-sm text-slate-200 font-medium max-w-xs mb-4">Unable to access camera. Please allow camera permissions or upload a photo file instead.</p>
+          <button id="camera-fallback-upload-btn" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition">Upload Photo Instead</button>
+        </div>
+      </div>
+
+      <!-- Camera Controls -->
+      <div class="p-4 sm:p-5 bg-slate-900/90 border-t border-sky-400/20 flex flex-wrap items-center justify-between gap-3">
+        <!-- Timer & Mirror Controls -->
+        <div class="flex items-center gap-2">
+          <button id="toggle-timer-btn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/30 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="13" r="8" />
+              <path stroke-linecap="round" d="M12 9v4l2.5 2.5M9 2h6" />
+            </svg>
+            <span id="timer-label">Timer: 3s</span>
+          </button>
+          <button id="flip-camera-btn" type="button" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition flex items-center gap-1.5" title="Switch Front/Back Camera">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span class="hidden sm:inline">Flip</span>
+          </button>
+        </div>
+
+        <!-- Capture Shutter Button -->
+        <button id="snap-photo-btn" type="button" class="flex-1 sm:flex-initial px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 shadow-[0_0_25px_rgba(56,189,248,0.5)] transition transform active:scale-95 flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <circle cx="12" cy="13" r="3" />
+          </svg>
+          <span>Snap Photo</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="batch-file-input" accept="image/*" multiple class="hidden" />
+  <input type="file" id="single-file-input" accept="image/*" class="hidden" />
+
+  <!-- Glamorous Party Header -->
+  <header class="relative overflow-hidden border-b border-sky-300/15 bg-gradient-to-b from-[#0a1c47]/95 via-[#071330]/90 to-[#040b1c]/95 backdrop-blur-md">
+    <!-- Decorative subtle disco glow & sparkles -->
+    <div class="absolute inset-0 pointer-events-none overflow-hidden">
+      <div class="absolute -top-24 left-1/4 w-72 h-72 bg-sky-500/15 rounded-full blur-3xl"></div>
+      <div class="absolute -top-20 right-1/4 w-80 h-80 bg-indigo-500/15 rounded-full blur-3xl"></div>
+
+      <!-- Animated 4-point sparkles -->
+      <svg class="sparkle-1 absolute top-4 left-[8%] w-5 h-5 text-sky-200" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+      </svg>
+      <svg class="sparkle-2 absolute bottom-4 left-[18%] w-4 h-4 text-slate-200" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+      </svg>
+      <svg class="sparkle-3 absolute top-5 right-[10%] w-6 h-6 text-sky-300" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+      </svg>
+      <svg class="sparkle-4 absolute bottom-5 right-[22%] w-4 h-4 text-blue-200" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+      </svg>
+    </div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-400/10 border border-sky-300/30 text-sky-200 text-xs font-bold tracking-[0.2em] uppercase mb-3 shadow-inner">
+        <span>✦</span>
+        <span>2026 Yearend Celebration</span>
+        <span>✦</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-200 to-slate-300 drop-shadow-[0_2px_18px_rgba(56,189,248,0.35)]">
+        MRSG "HUES OF BLUES" YEAREND PHOTOBOOTH STUDIO
+      </h1>
+      <p class="mt-2 text-xs sm:text-sm text-slate-300/90 max-w-2xl mx-auto">
+        Snap live party shots or upload 6 favorite memories to generate a print-ready <span class="text-sky-300 font-semibold">4×6" (4R) Dual-Strip Keepsake</span>.
+      </p>
+      <div class="mt-4 flex justify-center">
+        <button id="open-qr-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-slate-900/90 hover:bg-slate-800 text-sky-200 border border-sky-400/35 hover:border-sky-300/70 shadow-lg transition transform active:scale-95">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+          </svg>
+          <span>Share Booth QR Code</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+
+      <!-- LEFT / TOP PANEL: Photo Input Controls (7 cols on lg) -->
+      <section class="lg:col-span-7 flex flex-col gap-4 sm:gap-5">
+        
+        <!-- Mobile-First Hero Booth Action Bar -->
+        <div class="party-card rounded-2xl p-3.5 sm:p-5 flex flex-col gap-3.5">
+          <!-- Primary Mobile Actions: 6-Shot Auto-Booth & Batch Upload -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="auto-booth-btn" type="button" class="w-full py-3.5 px-4 rounded-xl font-black text-sm bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 shadow-[0_8px_22px_rgba(56,189,248,0.4)] transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <circle cx="12" cy="13" r="3" />
+              </svg>
+              <span>Start 6-Shot Auto-Booth</span>
+            </button>
+
+            <button id="batch-upload-btn" type="button" class="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-slate-800/95 hover:bg-slate-700 text-white border border-sky-400/35 hover:border-sky-300/60 shadow-lg transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Select 6 Photos from Gallery</span>
+            </button>
+          </div>
+
+          <!-- Secondary Row: Direct-Flash Filter & Clear All -->
+          <div class="flex items-center justify-between gap-2.5 pt-1 border-t border-sky-400/15">
+            <!-- Photobooth Direct-Flash Filter Toggle -->
+            <label for="flash-filter-toggle" class="flex-1 flex items-center justify-between gap-2 cursor-pointer select-none bg-slate-900/80 px-3 py-2.5 rounded-xl border border-sky-400/20 hover:border-sky-400/40 transition">
+              <div class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-amber-300 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+                </svg>
+                <span class="text-xs sm:text-sm font-semibold text-slate-100">Party Flash Filter</span>
+              </div>
+              <div class="relative inline-flex items-center shrink-0">
+                <input type="checkbox" id="flash-filter-toggle" class="sr-only peer" checked />
+                <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-400"></div>
+              </div>
+            </label>
+
+            <!-- Clear All Button -->
+            <button id="clear-all-btn" type="button" class="px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-slate-800/90 hover:bg-rose-950/80 text-slate-200 hover:text-rose-200 border border-slate-700 hover:border-rose-500/40 transition flex items-center gap-1.5 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Strip Assignment Helper Pills -->
+        <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-sky-400"></span>
+            <span><strong class="text-slate-200">1–3:</strong> Left Strip</span>
+            <span class="text-slate-600">•</span>
+            <span><strong class="text-slate-200">4–6:</strong> Right Strip</span>
+          </div>
+          <span id="filled-counter" class="font-bold text-sky-300">0 / 6 Filled</span>
+        </div>
+
+        <!-- 6 Photo Slots Grid (2 Columns on Mobile for Compact Thumb-Friendly Layout!) -->
+        <div id="photo-slots-grid" class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4">
+          <!-- Cards 1-6 rendered dynamically via JS -->
+        </div>
+
+      </section>
+
+      <!-- RIGHT / BOTTOM PANEL: Live 4R Print-Ready Canvas Preview (5 cols on lg) -->
+      <section id="preview-section" class="lg:col-span-5 flex flex-col gap-5 lg:sticky lg:top-6 scroll-mt-4">
+        <div class="party-card rounded-3xl p-4 sm:p-6 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-3.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-white tracking-wide flex items-center gap-2">
+                <span>Live 4R Print Preview</span>
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/30">4×6" • 300 DPI</span>
+              </h2>
+              <p class="text-xs text-slate-400">1200 × 1800 px • Dual-strip layout with center cut guide</p>
+            </div>
+          </div>
+
+          <!-- Responsive Aspect-Locked Canvas Wrapper -->
+          <div class="w-full max-w-[440px] mx-auto rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.85)] ring-1 ring-sky-300/30 bg-[#071330]">
+            <canvas id="photobooth-canvas" width="1200" height="1800" class="w-full h-auto block"></canvas>
+          </div>
+
+          <!-- Export & Google Drive Actions -->
+          <div class="w-full mt-5 flex flex-col gap-3">
+            <!-- Action 1: Download 4R Sheet -->
+            <button id="download-btn" type="button" class="w-full py-3.5 px-5 rounded-xl font-extrabold text-sm sm:text-base bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:from-sky-300 hover:via-blue-400 hover:to-indigo-400 text-slate-950 shadow-[0_10px_25px_-5px_rgba(56,189,248,0.5)] transition transform active:scale-[0.99] flex items-center justify-center gap-2.5">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Download Print-Ready 4R Sheet (PNG)</span>
+            </button>
+
+            <!-- Action 1B: 1-Tap Native Mobile Share / Save to Photos (No Sign-In Required) -->
+            <button id="native-share-btn" type="button" class="w-full py-3.5 px-5 rounded-xl font-extrabold text-sm sm:text-base bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 shadow-[0_10px_25px_-5px_rgba(52,211,153,0.4)] transition transform active:scale-[0.99] flex items-center justify-center gap-2.5">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>Share / Save to Phone (No Sign-In)</span>
+            </button>
+
+            <!-- Action 2: Upload to MRSG Event Google Drive -->
+            <a href="https://drive.google.com/drive/folders/1ShIioB389qlRycguZwYbiUy7xJeODB1R?usp=drive_link" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-5 rounded-xl font-bold text-sm sm:text-base bg-slate-800/95 hover:bg-slate-700/95 text-white border border-sky-300/35 hover:border-sky-300/60 shadow-lg transition flex items-center justify-center gap-2.5">
+              <svg class="w-5 h-5 text-sky-300" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M7.71 3.5L1.15 15l3.43 6 6.55-11.5L7.71 3.5zm1.14 0l6.56 11.5h6.86L15.71 3.5H8.85zm6.56 12.5H4.58l-3.43 6h17.69l3.43-6h-6.86z"/>
+              </svg>
+              <span>Upload to MRSG Event Google Drive</span>
+              <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </a>
+
+            <!-- Helper Note -->
+            <div class="rounded-xl bg-sky-950/60 border border-sky-400/20 p-3 text-xs text-slate-300 leading-relaxed flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-sky-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <p>
+                <strong class="text-sky-200">No Sign-In Option:</strong> Tap <em>Share / Save to Phone</em> to save directly to your Photos or send via AirDrop/Messenger.
+                <strong class="text-sky-200">Event Archive:</strong> Download your PNG first, then tap <em>Upload to MRSG Event Google Drive</em> to drop it into the shared folder!
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Mobile Sticky Bottom Quick-Action Dock (Hidden on Desktop) -->
+  <div id="mobile-bottom-dock" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/92 backdrop-blur-lg border-t border-sky-400/25 px-3 pt-2.5 pb-safe shadow-[0_-10px_30px_rgba(2,8,23,0.9)]">
+    <div class="max-w-lg mx-auto flex items-center gap-2.5">
+      <button id="mobile-jump-preview-btn" type="button" class="flex-1 py-3 px-3.5 rounded-xl font-bold text-xs bg-slate-800/95 active:bg-slate-700 text-sky-200 border border-sky-400/30 flex items-center justify-center gap-2">
+        <span id="mobile-dock-badge" class="px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-300 font-extrabold text-[11px]">0/6</span>
+        <span>View 4R Strip</span>
+      </button>
+      <button id="mobile-quick-share-btn" type="button" class="flex-1 py-3 px-3.5 rounded-xl font-extrabold text-xs bg-gradient-to-r from-emerald-400 to-teal-500 active:from-emerald-300 active:to-teal-400 text-slate-950 shadow-lg flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span>Save / Share PNG</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Application State ---
+      const TOTAL_SLOTS = 6;
+      const photos = new Array(TOTAL_SLOTS).fill(null); // Stores loaded HTMLImageElement per slot
+      let directFlashEnabled = true;
+      let activeUploadSlotIndex = 0;
+
+      // Camera State
+      let mediaStream = null;
+      let activeCameraSlotIndex = 0;
+      let autoBoothSequence = false; // True when snapping all 6 frames back-to-back
+      let useCountdown = true;
+      let facingMode = 'user'; // 'user' or 'environment'
+      let isCountingDown = false;
+      let countdownTimerId = null;
+
+      // --- DOM References ---
+      const slotsGrid = document.getElementById('photo-slots-grid');
+      const filledCounter = document.getElementById('filled-counter');
+      const mobileDockBadge = document.getElementById('mobile-dock-badge');
+      const previewSection = document.getElementById('preview-section');
+      const mobileJumpPreviewBtn = document.getElementById('mobile-jump-preview-btn');
+      const mobileQuickShareBtn = document.getElementById('mobile-quick-share-btn');
+      const canvas = document.getElementById('photobooth-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const autoBoothBtn = document.getElementById('auto-booth-btn');
+      const batchUploadBtn = document.getElementById('batch-upload-btn');
+      const batchFileInput = document.getElementById('batch-file-input');
+      const singleFileInput = document.getElementById('single-file-input');
+      const clearAllBtn = document.getElementById('clear-all-btn');
+      const flashFilterToggle = document.getElementById('flash-filter-toggle');
+      const downloadBtn = document.getElementById('download-btn');
+      const nativeShareBtn = document.getElementById('native-share-btn');
+
+      // QR Modal Elements
+      const openQrBtn = document.getElementById('open-qr-btn');
+      const qrModal = document.getElementById('qr-modal');
+      const closeQrBtn = document.getElementById('close-qr-btn');
+      const qrCodeBox = document.getElementById('qr-code-box');
+      const qrUrlDisplay = document.getElementById('qr-url-display');
+      const copyLinkBtn = document.getElementById('copy-link-btn');
+      const downloadQrBtn = document.getElementById('download-qr-btn');
+      let lastQrUrl = '';
+// ... existing code ... -->
+      // --- Built-In QR Code Modal Logic ---
+      openQrBtn.addEventListener('click', () => {
+        const activeUrl = window.location.href;
+
+        qrUrlDisplay.textContent = activeUrl;
+
+        if (lastQrUrl !== activeUrl && typeof QRCode !== 'undefined') {
+          qrCodeBox.innerHTML = '';
+          new QRCode(qrCodeBox, {
+            text: activeUrl,
+            width: 210,
+            height: 210,
+            colorDark: '#0d1d3a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H
+          });
+          lastQrUrl = activeUrl;
+        }
+
+        qrModal.classList.remove('hidden');
+        qrModal.classList.add('flex');
+      });
+// ... existing code ... -->
