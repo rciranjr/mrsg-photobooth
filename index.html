@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MRSG "Hues of Blues" Yearend Photobooth Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #040b1c;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Animated subtle sparkles in header */
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.85) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.15) rotate(12deg); }
+    }
+    .sparkle-1 { animation: twinkle 3.2s infinite ease-in-out; }
+    .sparkle-2 { animation: twinkle 4.1s infinite ease-in-out 0.8s; }
+    .sparkle-3 { animation: twinkle 2.8s infinite ease-in-out 1.5s; }
+    .sparkle-4 { animation: twinkle 3.7s infinite ease-in-out 2.1s; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #071330; }
+    ::-webkit-scrollbar-thumb { background: #1e3a8a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+
+    /* Flash overlay animation */
+    @keyframes cameraFlash {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+    .flash-active {
+      animation: cameraFlash 0.55s ease-out forwards;
+    }
+
+    /* Shimmering silver/blue border effect */
+    .party-card {
+      background: linear-gradient(145deg, rgba(13, 33, 79, 0.85), rgba(7, 19, 48, 0.95));
+      border: 1px solid rgba(148, 197, 255, 0.22);
+      box-shadow: 0 12px 32px -8px rgba(2, 8, 23, 0.75);
+    }
+
+    /* Mirrored video preview for selfie camera */
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+
+    /* Safe area spacing for iOS/Android bottom navigation bars */
+    .pb-safe {
+      padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 lg:pb-8 bg-[radial-gradient(ellipse_at_top,_#0f2964_0%,_#061029_55%,_#030816_100%)] text-slate-100 selection:bg-sky-500 selection:text-white">
+
+  <!-- Toast / Status Notification Banner (Replaces alert()) -->
+  <div id="toast-container" class="fixed top-4 sm:bottom-5 sm:top-auto right-4 sm:right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Custom Confirmation Modal (Replaces confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="party-card rounded-2xl max-w-md w-full p-6 border border-sky-400/30 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-white">Clear All Photos?</h3>
+      </div>
+      <p class="text-sm text-slate-300 mb-6">This will remove all 6 photos currently loaded into your photobooth strips so you can start fresh.</p>
+      <div class="flex justify-end gap-3">
+        <button id="cancel-clear-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Cancel</button>
+        <button id="confirm-clear-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-900/40 transition">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Built-In Booth QR Code Modal -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="party-card rounded-3xl max-w-sm w-full p-6 border border-sky-300/35 shadow-[0_0_50px_rgba(56,189,248,0.25)] text-center relative">
+      <button id="close-qr-btn" type="button" class="absolute top-4 right-4 p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white transition" aria-label="Close QR Modal">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-400/15 border border-sky-300/30 text-sky-200 text-[11px] font-bold tracking-widest uppercase mb-2">
+        <span>✦</span>
+        <span>Scan to Join Booth</span>
+        <span>✦</span>
+      </div>
+      <h3 class="text-xl font-black text-white mb-1">Hues of Blues Photobooth</h3>
+      <p class="text-xs text-slate-300 mb-4">Scan with any phone camera—no sign-in required!</p>
+
+      <!-- QR Code Render Container -->
+      <div class="bg-white p-4 rounded-2xl inline-flex items-center justify-center shadow-xl mx-auto mb-4">
+        <div id="qr-code-box"></div>
+      </div>
+
+      <p id="qr-url-display" class="text-[11px] font-mono text-sky-300/90 break-all bg-slate-950/70 px-3 py-2 rounded-xl border border-sky-400/20 mb-4"></p>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="copy-link-btn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-600/70 transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Copy Link</span>
+        </button>
+        <button id="download-qr-btn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-400 to-blue-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 shadow-lg transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Save QR PNG</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Camera Capture Modal -->
+  <div id="camera-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-6">
+    <div class="party-card rounded-3xl max-w-xl w-full overflow-hidden border border-sky-300/30 shadow-[0_0_50px_rgba(56,189,248,0.2)] flex flex-col">
+      <!-- Modal Header -->
+      <div class="px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-900/80 border-b border-sky-400/20 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-sky-400 animate-ping"></span>
+          <div>
+            <h3 id="camera-modal-title" class="font-bold text-sm sm:text-lg text-white tracking-wide">Live Booth — Frame 1</h3>
+            <p id="camera-mode-subtitle" class="text-[11px] text-sky-300 hidden">Auto-Booth Sequence: Snapping all 6 poses!</p>
+          </div>
+        </div>
+        <button id="close-camera-btn" type="button" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition" aria-label="Close Camera">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Camera Viewport -->
+      <div class="relative bg-black aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
+        <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover mirror-video"></video>
+        
+        <!-- Framing Guide Overlay -->
+        <div class="absolute inset-4 border-2 border-dashed border-sky-300/40 rounded-2xl pointer-events-none flex items-end justify-center pb-3">
+          <span class="px-3 py-1 rounded-full bg-slate-950/70 text-[11px] font-medium text-sky-200 backdrop-blur-sm">Center faces inside frame</span>
+        </div>
+
+        <!-- Countdown Overlay -->
+        <div id="countdown-overlay" class="hidden absolute inset-0 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
+          <span id="countdown-number" class="text-8xl sm:text-9xl font-black text-white drop-shadow-[0_0_25px_rgba(56,189,248,0.95)] scale-110 transition-transform">3</span>
+        </div>
+
+        <!-- Camera White Flash Overlay -->
+        <div id="flash-overlay" class="hidden absolute inset-0 bg-white pointer-events-none"></div>
+
+        <!-- Camera Error State -->
+        <div id="camera-error-box" class="hidden absolute inset-0 bg-slate-900/95 p-6 flex flex-col items-center justify-center text-center">
+          <svg class="w-12 h-12 text-sky-400 mb-3" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <p id="camera-error-msg" class="text-sm text-slate-200 font-medium max-w-xs mb-4">Unable to access camera. Please allow camera permissions or upload a photo file instead.</p>
+          <button id="camera-fallback-upload-btn" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition">Upload Photo Instead</button>
+        </div>
+      </div>
+
+      <!-- Camera Controls -->
+      <div class="p-4 sm:p-5 bg-slate-900/90 border-t border-sky-400/20 flex flex-wrap items-center justify-between gap-3">
+        <!-- Timer & Mirror Controls -->
+        <div class="flex items-center gap-2">
+          <button id="toggle-timer-btn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/30 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="13" r="8" />
+              <path stroke-linecap="round" d="M12 9v4l2.5 2.5M9 2h6" />
+            </svg>
+            <span id="timer-label">Timer: 3s</span>
+          </button>
+          <button id="flip-camera-btn" type="button" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition flex items-center gap-1.5" title="Switch Front/Back Camera">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span class="hidden sm:inline">Flip</span>
+          </button>
+        </div>
+
+        <!-- Capture Shutter Button -->
+        <button id="snap-photo-btn" type="button" class="flex-1 sm:flex-initial px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 shadow-[0_0_25px_rgba(56,189,248,0.5)] transition transform active:scale-95 flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <circle cx="12" cy="13" r="3" />
+          </svg>
+          <span>Snap Photo</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="batch-file-input" accept="image/*" multiple class="hidden" />
+  <input type="file" id="single-file-input" accept="image/*" class="hidden" />
+
+  <!-- Glamorous Party Header -->
+  <header class="relative overflow-hidden border-b border-sky-300/15 bg-gradient-to-b from-[#0a1c47]/95 via-[#071330]/90 to-[#040b1c]/95 backdrop-blur-md">
+    <!-- Decorative subtle disco glow & sparkles -->
+    <div class="absolute inset-0 pointer-events-none overflow-hidden">
+      <div class="absolute -top-24 left-1/4 w-72 h-72 bg-sky-500/15 rounded-full blur-3xl"></div>
+      <div class="absolute -top-20 right-1/4 w-80 h-80 bg-indigo-500/15 rounded-full blur-3xl"></div>
+
+      <!-- Animated 4-point sparkles -->
+      <svg class="sparkle-1 absolute top-4 left-[8%] w-5 h-5 text-sky-200" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+      </svg>
+      <svg class="sparkle-2 absolute bottom-4 left-[18%] w-4 h-4 text-slate-200" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+      </svg>
+      <svg class="sparkle-3 absolute top-5 right-[10%] w-6 h-6 text-sky-300" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+      </svg>
+      <svg class="sparkle-4 absolute bottom-5 right-[22%] w-4 h-4 text-blue-200" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+      </svg>
+    </div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-400/10 border border-sky-300/30 text-sky-200 text-xs font-bold tracking-[0.2em] uppercase mb-3 shadow-inner">
+        <span>✦</span>
+        <span>2026 Yearend Celebration</span>
+        <span>✦</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-200 to-slate-300 drop-shadow-[0_2px_18px_rgba(56,189,248,0.35)]">
+        MRSG "HUES OF BLUES" YEAREND PHOTOBOOTH STUDIO
+      </h1>
+      <p class="mt-2 text-xs sm:text-sm text-slate-300/90 max-w-2xl mx-auto">
+        Snap live party shots or upload 6 favorite memories to generate a print-ready <span class="text-sky-300 font-semibold">4×6" (4R) Dual-Strip Keepsake</span>.
+      </p>
+      <div class="mt-4 flex justify-center">
+        <button id="open-qr-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-slate-900/90 hover:bg-slate-800 text-sky-200 border border-sky-400/35 hover:border-sky-300/70 shadow-lg transition transform active:scale-95">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+          </svg>
+          <span>Share Booth QR Code</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+
+      <!-- LEFT / TOP PANEL: Photo Input Controls (7 cols on lg) -->
+      <section class="lg:col-span-7 flex flex-col gap-4 sm:gap-5">
+        
+        <!-- Mobile-First Hero Booth Action Bar -->
+        <div class="party-card rounded-2xl p-3.5 sm:p-5 flex flex-col gap-3.5">
+          <!-- Primary Mobile Actions: 6-Shot Auto-Booth & Batch Upload -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="auto-booth-btn" type="button" class="w-full py-3.5 px-4 rounded-xl font-black text-sm bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 shadow-[0_8px_22px_rgba(56,189,248,0.4)] transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <circle cx="12" cy="13" r="3" />
+              </svg>
+              <span>Start 6-Shot Auto-Booth</span>
+            </button>
+
+            <button id="batch-upload-btn" type="button" class="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-slate-800/95 hover:bg-slate-700 text-white border border-sky-400/35 hover:border-sky-300/60 shadow-lg transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Select 6 Photos from Gallery</span>
+            </button>
+          </div>
+
+          <!-- Secondary Row: Direct-Flash Filter & Clear All -->
+          <div class="flex items-center justify-between gap-2.5 pt-1 border-t border-sky-400/15">
+            <!-- Photobooth Direct-Flash Filter Toggle -->
+            <label for="flash-filter-toggle" class="flex-1 flex items-center justify-between gap-2 cursor-pointer select-none bg-slate-900/80 px-3 py-2.5 rounded-xl border border-sky-400/20 hover:border-sky-400/40 transition">
+              <div class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-amber-300 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+                </svg>
+                <span class="text-xs sm:text-sm font-semibold text-slate-100">Party Flash Filter</span>
+              </div>
+              <div class="relative inline-flex items-center shrink-0">
+                <input type="checkbox" id="flash-filter-toggle" class="sr-only peer" checked />
+                <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-400"></div>
+              </div>
+            </label>
+
+            <!-- Clear All Button -->
+            <button id="clear-all-btn" type="button" class="px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-slate-800/90 hover:bg-rose-950/80 text-slate-200 hover:text-rose-200 border border-slate-700 hover:border-rose-500/40 transition flex items-center gap-1.5 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Strip Assignment Helper Pills -->
+        <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-sky-400"></span>
+            <span><strong class="text-slate-200">1–3:</strong> Left Strip</span>
+            <span class="text-slate-600">•</span>
+            <span><strong class="text-slate-200">4–6:</strong> Right Strip</span>
+          </div>
+          <span id="filled-counter" class="font-bold text-sky-300">0 / 6 Filled</span>
+        </div>
+
+        <!-- 6 Photo Slots Grid (2 Columns on Mobile for Compact Thumb-Friendly Layout!) -->
+        <div id="photo-slots-grid" class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4">
+          <!-- Cards 1-6 rendered dynamically via JS -->
+        </div>
+
+      </section>
+
+      <!-- RIGHT / BOTTOM PANEL: Live 4R Print-Ready Canvas Preview (5 cols on lg) -->
+      <section id="preview-section" class="lg:col-span-5 flex flex-col gap-5 lg:sticky lg:top-6 scroll-mt-4">
+        <div class="party-card rounded-3xl p-4 sm:p-6 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-3.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-white tracking-wide flex items-center gap-2">
+                <span>Live 4R Print Preview</span>
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/30">4×6" • 300 DPI</span>
+              </h2>
+              <p class="text-xs text-slate-400">1200 × 1800 px • Dual-strip layout with center cut guide</p>
+            </div>
+          </div>
+
+          <!-- Responsive Aspect-Locked Canvas Wrapper -->
+          <div class="w-full max-w-[440px] mx-auto rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.85)] ring-1 ring-sky-300/30 bg-[#071330]">
+            <canvas id="photobooth-canvas" width="1200" height="1800" class="w-full h-auto block"></canvas>
+          </div>
+
+          <!-- Export & Google Drive Actions -->
+          <div class="w-full mt-5 flex flex-col gap-3">
+            <!-- Action 1: Download 4R Sheet -->
+            <button id="download-btn" type="button" class="w-full py-3.5 px-5 rounded-xl font-extrabold text-sm sm:text-base bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 hover:from-sky-300 hover:via-blue-400 hover:to-indigo-400 text-slate-950 shadow-[0_10px_25px_-5px_rgba(56,189,248,0.5)] transition transform active:scale-[0.99] flex items-center justify-center gap-2.5">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Download Print-Ready 4R Sheet (PNG)</span>
+            </button>
+
+            <!-- Action 1B: 1-Tap Native Mobile Share / Save to Photos (No Sign-In Required) -->
+            <button id="native-share-btn" type="button" class="w-full py-3.5 px-5 rounded-xl font-extrabold text-sm sm:text-base bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 shadow-[0_10px_25px_-5px_rgba(52,211,153,0.4)] transition transform active:scale-[0.99] flex items-center justify-center gap-2.5">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>Share / Save to Phone (No Sign-In)</span>
+            </button>
+
+            <!-- Action 2: Upload to MRSG Event Google Drive -->
+            <a href="https://drive.google.com/drive/folders/1ShIioB389qlRycguZwYbiUy7xJeODB1R?usp=drive_link" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-5 rounded-xl font-bold text-sm sm:text-base bg-slate-800/95 hover:bg-slate-700/95 text-white border border-sky-300/35 hover:border-sky-300/60 shadow-lg transition flex items-center justify-center gap-2.5">
+              <svg class="w-5 h-5 text-sky-300" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M7.71 3.5L1.15 15l3.43 6 6.55-11.5L7.71 3.5zm1.14 0l6.56 11.5h6.86L15.71 3.5H8.85zm6.56 12.5H4.58l-3.43 6h17.69l3.43-6h-6.86z"/>
+              </svg>
+              <span>Upload to MRSG Event Google Drive</span>
+              <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </a>
+
+            <!-- Helper Note -->
+            <div class="rounded-xl bg-sky-950/60 border border-sky-400/20 p-3 text-xs text-slate-300 leading-relaxed flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-sky-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <p>
+                <strong class="text-sky-200">No Sign-In Option:</strong> Tap <em>Share / Save to Phone</em> to save directly to your Photos or send via AirDrop/Messenger.
+                <strong class="text-sky-200">Event Archive:</strong> Download your PNG first, then tap <em>Upload to MRSG Event Google Drive</em> to drop it into the shared folder!
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Mobile Sticky Bottom Quick-Action Dock (Hidden on Desktop) -->
+  <div id="mobile-bottom-dock" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/92 backdrop-blur-lg border-t border-sky-400/25 px-3 pt-2.5 pb-safe shadow-[0_-10px_30px_rgba(2,8,23,0.9)]">
+    <div class="max-w-lg mx-auto flex items-center gap-2.5">
+      <button id="mobile-jump-preview-btn" type="button" class="flex-1 py-3 px-3.5 rounded-xl font-bold text-xs bg-slate-800/95 active:bg-slate-700 text-sky-200 border border-sky-400/30 flex items-center justify-center gap-2">
+        <span id="mobile-dock-badge" class="px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-300 font-extrabold text-[11px]">0/6</span>
+        <span>View 4R Strip</span>
+      </button>
+      <button id="mobile-quick-share-btn" type="button" class="flex-1 py-3 px-3.5 rounded-xl font-extrabold text-xs bg-gradient-to-r from-emerald-400 to-teal-500 active:from-emerald-300 active:to-teal-400 text-slate-950 shadow-lg flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span>Save / Share PNG</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Application State ---
+      const TOTAL_SLOTS = 6;
+      const photos = new Array(TOTAL_SLOTS).fill(null); // Stores loaded HTMLImageElement per slot
+      let directFlashEnabled = true;
+      let activeUploadSlotIndex = 0;
+
+      // Camera State
+      let mediaStream = null;
+      let activeCameraSlotIndex = 0;
+      let autoBoothSequence = false; // True when snapping all 6 frames back-to-back
+      let useCountdown = true;
+      let facingMode = 'user'; // 'user' or 'environment'
+      let isCountingDown = false;
+      let countdownTimerId = null;
+
+      // --- DOM References ---
+      const slotsGrid = document.getElementById('photo-slots-grid');
+      const filledCounter = document.getElementById('filled-counter');
+      const mobileDockBadge = document.getElementById('mobile-dock-badge');
+      const previewSection = document.getElementById('preview-section');
+      const mobileJumpPreviewBtn = document.getElementById('mobile-jump-preview-btn');
+      const mobileQuickShareBtn = document.getElementById('mobile-quick-share-btn');
+      const canvas = document.getElementById('photobooth-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const autoBoothBtn = document.getElementById('auto-booth-btn');
+      const batchUploadBtn = document.getElementById('batch-upload-btn');
+      const batchFileInput = document.getElementById('batch-file-input');
+      const singleFileInput = document.getElementById('single-file-input');
+      const clearAllBtn = document.getElementById('clear-all-btn');
+      const flashFilterToggle = document.getElementById('flash-filter-toggle');
+      const downloadBtn = document.getElementById('download-btn');
+      const nativeShareBtn = document.getElementById('native-share-btn');
+
+      // QR Modal Elements
+      const openQrBtn = document.getElementById('open-qr-btn');
+      const qrModal = document.getElementById('qr-modal');
+      const closeQrBtn = document.getElementById('close-qr-btn');
+      const qrCodeBox = document.getElementById('qr-code-box');
+      const qrUrlDisplay = document.getElementById('qr-url-display');
+      const copyLinkBtn = document.getElementById('copy-link-btn');
+      const downloadQrBtn = document.getElementById('download-qr-btn');
+      let lastQrUrl = '';
+
+      // Confirm Modal Elements
+      const confirmModal = document.getElementById('confirm-modal');
+      const cancelClearBtn = document.getElementById('cancel-clear-btn');
+      const confirmClearBtn = document.getElementById('confirm-clear-btn');
+
+      // Camera Modal Elements
+      const cameraModal = document.getElementById('camera-modal');
+      const cameraModalTitle = document.getElementById('camera-modal-title');
+      const cameraModeSubtitle = document.getElementById('camera-mode-subtitle');
+      const cameraVideo = document.getElementById('camera-video');
+      const closeCameraBtn = document.getElementById('close-camera-btn');
+      const toggleTimerBtn = document.getElementById('toggle-timer-btn');
+      const timerLabel = document.getElementById('timer-label');
+      const flipCameraBtn = document.getElementById('flip-camera-btn');
+      const snapPhotoBtn = document.getElementById('snap-photo-btn');
+      const countdownOverlay = document.getElementById('countdown-overlay');
+      const countdownNumber = document.getElementById('countdown-number');
+      const flashOverlay = document.getElementById('flash-overlay');
+      const cameraErrorBox = document.getElementById('camera-error-box');
+      const cameraErrorMsg = document.getElementById('camera-error-msg');
+      const cameraFallbackUploadBtn = document.getElementById('camera-fallback-upload-btn');
+
+      // --- Toast Notification Helper ---
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-900/95 border-sky-400/50 text-sky-100',
+          success: 'bg-emerald-950/95 border-emerald-400/50 text-emerald-100',
+          warning: 'bg-amber-950/95 border-amber-400/50 text-amber-100',
+          error: 'bg-rose-950/95 border-rose-400/50 text-rose-100'
+        };
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+        toast.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-current shrink-0"></span><span>${message}</span>`;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // --- Render 6 Photo Slot Cards ---
+      function renderSlotCards() {
+        slotsGrid.innerHTML = '';
+        let filledCount = 0;
+
+        for (let i = 0; i < TOTAL_SLOTS; i++) {
+          const img = photos[i];
+          if (img) filledCount++;
+
+          const stripLabel = i < 3 ? 'Left' : 'Right';
+          const card = document.createElement('div');
+          card.className = 'party-card rounded-2xl p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-3 transition hover:border-sky-300/40';
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[11px] sm:text-xs font-extrabold flex items-center justify-center shrink-0">${i + 1}</span>
+                <span class="font-bold text-xs sm:text-sm text-white truncate">Frame ${i + 1}</span>
+              </div>
+              <span class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700 shrink-0">${stripLabel}</span>
+            </div>
+
+            <!-- Thumbnail Preview Area -->
+            <div class="relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-slate-950/90 border border-sky-400/15 flex items-center justify-center group">
+              ${
+                img
+                  ? `<img src="${img.src}" alt="Frame ${i + 1}" class="w-full h-full object-cover ${directFlashEnabled ? 'contrast-110 brightness-105 saturate-110' : ''}" />
+                     <button type="button" data-action="remove" data-slot="${i}" title="Remove Photo" class="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-slate-950/85 hover:bg-rose-600 text-slate-200 hover:text-white border border-white/15 transition opacity-95 sm:opacity-0 sm:group-hover:opacity-100">
+                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                       </svg>
+                     </button>`
+                  : `<div class="flex flex-col items-center justify-center text-slate-500 p-2 text-center">
+                       <svg class="w-6 h-6 sm:w-7 sm:h-7 mb-1 text-sky-400/40" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                       </svg>
+                       <span class="text-[10px] sm:text-[11px] font-medium">Empty</span>
+                     </div>`
+              }
+            </div>
+
+            <!-- Action Buttons (Touch-friendly tap targets) -->
+            <div class="grid grid-cols-2 gap-1.5 sm:gap-2">
+              <button type="button" data-action="upload" data-slot="${i}" class="py-2 sm:py-2 px-2 rounded-xl text-[11px] sm:text-xs font-semibold bg-slate-800/90 active:bg-slate-700 hover:bg-slate-700 text-slate-100 border border-slate-700 transition flex items-center justify-center gap-1">
+                <svg class="w-3.5 h-3.5 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span>Upload</span>
+              </button>
+              <button type="button" data-action="camera" data-slot="${i}" class="py-2 sm:py-2 px-2 rounded-xl text-[11px] sm:text-xs font-semibold bg-sky-500/20 active:bg-sky-500/35 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 transition flex items-center justify-center gap-1">
+                <svg class="w-3.5 h-3.5 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+                <span>Camera</span>
+              </button>
+            </div>
+          `;
+
+          slotsGrid.appendChild(card);
+        }
+
+        filledCounter.textContent = `${filledCount} / ${TOTAL_SLOTS} Filled`;
+        if (mobileDockBadge) {
+          mobileDockBadge.textContent = `${filledCount}/${TOTAL_SLOTS}`;
+        }
+      }
+
+      // --- Image Loading Helper ---
+      function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith('image/')) {
+            reject(new Error('Invalid image file'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('Could not decode image'));
+            img.src = e.target.result;
+          };
+          reader.onerror = () => reject(new Error('File read error'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function loadImageFromDataUrl(dataUrl) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('Camera capture decode error'));
+          img.src = dataUrl;
+        });
+      }
+
+      // --- Event Delegation for Slot Cards ---
+      slotsGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const slot = parseInt(btn.getAttribute('data-slot'), 10);
+
+        if (action === 'upload') {
+          activeUploadSlotIndex = slot;
+          singleFileInput.value = '';
+          singleFileInput.click();
+        } else if (action === 'camera') {
+          openCameraModal(slot, false);
+        } else if (action === 'remove') {
+          photos[slot] = null;
+          renderSlotCards();
+          renderPhotoboothCanvas();
+          showToast(`Removed photo from Frame ${slot + 1}.`, 'info');
+        }
+      });
+
+      // --- Single File Upload Handler ---
+      singleFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const img = await loadImageFromFile(file);
+          photos[activeUploadSlotIndex] = img;
+          renderSlotCards();
+          renderPhotoboothCanvas();
+          showToast(`Loaded photo into Frame ${activeUploadSlotIndex + 1}!`, 'success');
+        } catch (err) {
+          showToast('Could not load that image. Please try another file.', 'error');
+        }
+      });
+
+      // --- Batch Upload 6 Photos Handler ---
+      batchUploadBtn.addEventListener('click', () => {
+        batchFileInput.value = '';
+        batchFileInput.click();
+      });
+
+      batchFileInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
+        if (files.length === 0) return;
+
+        const slice = files.slice(0, TOTAL_SLOTS);
+        let loaded = 0;
+
+        for (let i = 0; i < slice.length; i++) {
+          try {
+            const img = await loadImageFromFile(slice[i]);
+            photos[i] = img;
+            loaded++;
+          } catch (_) {
+            // Skip invalid file
+          }
+        }
+
+        renderSlotCards();
+        renderPhotoboothCanvas();
+
+        if (files.length > TOTAL_SLOTS) {
+          showToast(`Loaded first 6 of ${files.length} selected photos!`, 'success');
+        } else {
+          showToast(`Batch uploaded ${loaded} photo${loaded === 1 ? '' : 's'}!`, 'success');
+        }
+      });
+
+      // --- Flash Filter Toggle ---
+      flashFilterToggle.addEventListener('change', (e) => {
+        directFlashEnabled = e.target.checked;
+        renderSlotCards();
+        renderPhotoboothCanvas();
+        showToast(
+          directFlashEnabled ? 'Direct-Flash Party Filter ON' : 'Direct-Flash Party Filter OFF',
+          'info'
+        );
+      });
+
+      // --- Clear All / Start Over Confirmation ---
+      clearAllBtn.addEventListener('click', () => {
+        if (photos.every((p) => p === null)) {
+          showToast('All 6 frames are already empty.', 'info');
+          return;
+        }
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      });
+
+      cancelClearBtn.addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+      });
+
+      confirmClearBtn.addEventListener('click', () => {
+        for (let i = 0; i < TOTAL_SLOTS; i++) photos[i] = null;
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        renderSlotCards();
+        renderPhotoboothCanvas();
+        showToast('Cleared all frames. Ready for new party shots!', 'info');
+      });
+
+      // --- Live Camera Logic ---
+      async function startCameraStream() {
+        cameraErrorBox.classList.add('hidden');
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          mediaStream = null;
+        }
+
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Camera API unavailable');
+          }
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: facingMode,
+              width: { ideal: 1280 },
+              height: { ideal: 960 }
+            },
+            audio: false
+          });
+          cameraVideo.srcObject = mediaStream;
+          if (facingMode === 'user') {
+            cameraVideo.classList.add('mirror-video');
+          } else {
+            cameraVideo.classList.remove('mirror-video');
+          }
+        } catch (err) {
+          cameraErrorMsg.textContent =
+            'Camera access blocked or unavailable on this device. Ensure HTTPS/permissions are allowed, or upload an image file instead.';
+          cameraErrorBox.classList.remove('hidden');
+        }
+      }
+
+      function updateCameraHeaderUI() {
+        if (autoBoothSequence) {
+          cameraModalTitle.textContent = `Auto-Booth — Pose ${activeCameraSlotIndex + 1} of ${TOTAL_SLOTS}`;
+          cameraModeSubtitle.classList.remove('hidden');
+        } else {
+          cameraModalTitle.textContent = `Live Booth — Frame ${activeCameraSlotIndex + 1}`;
+          cameraModeSubtitle.classList.add('hidden');
+        }
+      }
+
+      function openCameraModal(slotIndex, isAutoSequence = false) {
+        activeCameraSlotIndex = slotIndex;
+        autoBoothSequence = isAutoSequence;
+        updateCameraHeaderUI();
+        countdownOverlay.classList.add('hidden');
+        cameraModal.classList.remove('hidden');
+        cameraModal.classList.add('flex');
+        startCameraStream().then(() => {
+          if (autoBoothSequence) {
+            setTimeout(() => {
+              if (!isCountingDown && cameraModal.classList.contains('flex')) {
+                runCountdownAndSnap();
+              }
+            }, 650);
+          }
+        });
+      }
+
+      function closeCameraModal() {
+        if (countdownTimerId) {
+          clearInterval(countdownTimerId);
+          countdownTimerId = null;
+        }
+        isCountingDown = false;
+        autoBoothSequence = false;
+        countdownOverlay.classList.add('hidden');
+        cameraModal.classList.add('hidden');
+        cameraModal.classList.remove('flex');
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          mediaStream = null;
+        }
+      }
+
+      // Start 6-Shot Auto-Booth Button Handler
+      autoBoothBtn.addEventListener('click', () => {
+        useCountdown = true;
+        timerLabel.textContent = 'Timer: 3s';
+        openCameraModal(0, true);
+      });
+
+      closeCameraBtn.addEventListener('click', closeCameraModal);
+
+      cameraFallbackUploadBtn.addEventListener('click', () => {
+        const targetSlot = activeCameraSlotIndex;
+        closeCameraModal();
+        activeUploadSlotIndex = targetSlot;
+        singleFileInput.value = '';
+        singleFileInput.click();
+      });
+
+      toggleTimerBtn.addEventListener('click', () => {
+        useCountdown = !useCountdown;
+        timerLabel.textContent = useCountdown ? 'Timer: 3s' : 'Timer: Off';
+      });
+
+      flipCameraBtn.addEventListener('click', () => {
+        facingMode = facingMode === 'user' ? 'environment' : 'user';
+        startCameraStream();
+      });
+
+      function triggerFlashEffect() {
+        flashOverlay.classList.remove('hidden', 'flash-active');
+        void flashOverlay.offsetWidth; // Force reflow
+        flashOverlay.classList.add('flash-active');
+        setTimeout(() => {
+          flashOverlay.classList.add('hidden');
+          flashOverlay.classList.remove('flash-active');
+        }, 580);
+      }
+
+      async function captureFrameFromVideo() {
+        if (!mediaStream || cameraVideo.readyState < 2) {
+          showToast('Camera stream not ready yet.', 'warning');
+          return;
+        }
+
+        triggerFlashEffect();
+
+        const vw = cameraVideo.videoWidth || 1280;
+        const vh = cameraVideo.videoHeight || 960;
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = vw;
+        offCanvas.height = vh;
+        const offCtx = offCanvas.getContext('2d');
+
+        if (facingMode === 'user') {
+          offCtx.translate(vw, 0);
+          offCtx.scale(-1, 1);
+        }
+        offCtx.drawImage(cameraVideo, 0, 0, vw, vh);
+
+        const dataUrl = offCanvas.toDataURL('image/jpeg', 0.95);
+        try {
+          const capturedSlot = activeCameraSlotIndex;
+          const img = await loadImageFromDataUrl(dataUrl);
+          photos[capturedSlot] = img;
+          renderSlotCards();
+          renderPhotoboothCanvas();
+
+          if (autoBoothSequence && capturedSlot + 1 < TOTAL_SLOTS) {
+            showToast(`Pose ${capturedSlot + 1}/6 captured! Get ready for next pose...`, 'success');
+            activeCameraSlotIndex = capturedSlot + 1;
+            updateCameraHeaderUI();
+            setTimeout(() => {
+              if (autoBoothSequence && cameraModal.classList.contains('flex')) {
+                runCountdownAndSnap();
+              }
+            }, 850);
+          } else {
+            const wasAuto = autoBoothSequence;
+            showToast(
+              wasAuto ? 'All 6 poses captured! Your 4R strip is ready!' : `Snapped photo for Frame ${capturedSlot + 1}!`,
+              'success'
+            );
+            setTimeout(() => {
+              closeCameraModal();
+              if (wasAuto && previewSection) {
+                previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            }, 350);
+          }
+        } catch (err) {
+          showToast('Failed to capture photo.', 'error');
+        }
+      }
+
+      function runCountdownAndSnap() {
+        if (isCountingDown) return;
+
+        if (!useCountdown) {
+          captureFrameFromVideo();
+          return;
+        }
+
+        isCountingDown = true;
+        let count = 3;
+        countdownNumber.textContent = count;
+        countdownOverlay.classList.remove('hidden');
+
+        countdownTimerId = setInterval(() => {
+          count--;
+          if (count > 0) {
+            countdownNumber.textContent = count;
+          } else {
+            clearInterval(countdownTimerId);
+            countdownTimerId = null;
+            isCountingDown = false;
+            countdownOverlay.classList.add('hidden');
+            captureFrameFromVideo();
+          }
+        }, 850);
+      }
+
+      snapPhotoBtn.addEventListener('click', runCountdownAndSnap);
+
+      // --- Vector Artwork & 4R Print Canvas Renderer (1200 x 1800 px) ---
+      function drawRoundedRectPath(c, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + radius, y);
+        c.lineTo(x + w - radius, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + radius);
+        c.lineTo(x + w, y + h - radius);
+        c.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        c.lineTo(x + radius, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - radius);
+        c.lineTo(x, y + radius);
+        c.quadraticCurveTo(x, y, x + radius, y);
+        c.closePath();
+      }
+
+      function drawFourPointStar(c, cx, cy, outerR, innerR, fillStyle, alpha = 1) {
+        c.save();
+        c.globalAlpha = alpha;
+        c.fillStyle = fillStyle;
+        c.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const angle = (i * Math.PI) / 4 - Math.PI / 2;
+          const x = cx + Math.cos(angle) * r;
+          const y = cy + Math.sin(angle) * r;
+          if (i === 0) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        }
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      function drawFivePointStar(c, cx, cy, outerR, innerR, fillStyle, rotation = 0) {
+        c.save();
+        c.translate(cx, cy);
+        c.rotate(rotation);
+        c.fillStyle = fillStyle;
+        c.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const angle = (i * Math.PI) / 5 - Math.PI / 2;
+          const x = Math.cos(angle) * r;
+          const y = Math.sin(angle) * r;
+          if (i === 0) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        }
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      function drawDiscoBall(c, cx, cy, radius, palette = 'blue', hangTopY = 0) {
+        c.save();
+
+        // Hanging string from top edge (if applicable)
+        if (hangTopY !== null) {
+          c.strokeStyle = '#9fb6d4';
+          c.lineWidth = 2.5;
+          c.beginPath();
+          c.moveTo(cx, hangTopY);
+          c.lineTo(cx, cy - radius);
+          c.stroke();
+        }
+
+        // Base dark circle behind grid tiles
+        c.beginPath();
+        c.arc(cx, cy, radius, 0, Math.PI * 2);
+        c.fillStyle = palette === 'blue' ? '#091936' : '#1b2434';
+        c.fill();
+
+        // Clip to sphere for mosaic tiles
+        c.beginPath();
+        c.arc(cx, cy, radius, 0, Math.PI * 2);
+        c.clip();
+
+        const rows = 10;
+        const cols = 12;
+        const blueTones = ['#0b3c8a', '#165ec9', '#2579eb', '#4ea0ff', '#93c8ff', '#dbeafe', '#1049a3'];
+        const silverTones = ['#5a6578', '#7d899c', '#a3aebf', '#cbd5e1', '#e2e8f0', '#f8fafc', '#8e99ab'];
+        const tones = palette === 'blue' ? blueTones : silverTones;
+
+        for (let row = 0; row < rows; row++) {
+          const lat1 = (row / rows) * Math.PI - Math.PI / 2;
+          const lat2 = ((row + 1) / rows) * Math.PI - Math.PI / 2;
+          const y1 = cy + Math.sin(lat1) * radius;
+          const y2 = cy + Math.sin(lat2) * radius;
+          const rRow = Math.cos((lat1 + lat2) / 2) * radius;
+
+          for (let col = 0; col < cols; col++) {
+            const lon1 = (col / cols) * Math.PI - Math.PI / 2;
+            const lon2 = ((col + 1) / cols) * Math.PI - Math.PI / 2;
+            const x1 = cx + Math.sin(lon1) * rRow;
+            const x2 = cx + Math.sin(lon2) * rRow;
+
+            const seed = (row * 17 + col * 31) % tones.length;
+            c.fillStyle = tones[seed];
+            c.fillRect(x1, y1, x2 - x1 + 0.6, y2 - y1 + 0.6);
+
+            // Crisp dark grout lines matching the invite poster
+            c.strokeStyle = palette === 'blue' ? 'rgba(6, 17, 38, 0.72)' : 'rgba(18, 25, 38, 0.72)';
+            c.lineWidth = 1.6;
+            c.strokeRect(x1, y1, x2 - x1, y2 - y1);
+          }
+        }
+
+        c.restore();
+
+        // Crisp 4-point sparkles glinting on the disco ball tiles
+        drawFourPointStar(c, cx - radius * 0.38, cy - radius * 0.25, radius * 0.22, radius * 0.04, '#ffffff', 0.95);
+        drawFourPointStar(c, cx + radius * 0.34, cy + radius * 0.32, radius * 0.26, radius * 0.045, '#ffffff', 0.95);
+      }
+
+      function drawCurlyStreamer(c, startX, startY, loops, amplitude, length, color, angleRad) {
+        c.save();
+        c.translate(startX, startY);
+        c.rotate(angleRad);
+        c.strokeStyle = color;
+        c.lineWidth = 6.5;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        c.beginPath();
+
+        const steps = 90;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const theta = t * loops * Math.PI * 2;
+          const x = t * length + Math.cos(theta) * (amplitude * 0.55);
+          const y = Math.sin(theta) * amplitude;
+          if (i === 0) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        }
+        c.stroke();
+        c.restore();
+      }
+
+      function drawConfettiAndDecor(c, stripX, stripW, stripH) {
+        c.save();
+
+        // Curly ribbon streamers matching the Hues of Blues invite
+        drawCurlyStreamer(c, stripX + stripW * 0.38, 12, 1.5, 11, 52, '#2579eb', 0.55);
+        drawCurlyStreamer(c, stripX + stripW * 0.54, 10, 1.4, 10, 48, '#cbd5e1', 0.75);
+        drawCurlyStreamer(c, stripX + stripW * 0.68, 14, 1.5, 11, 50, '#2579eb', 0.45);
+        drawCurlyStreamer(c, stripX + 42, 230, 1.8, 12, 68, '#cbd5e1', 1.35);
+        drawCurlyStreamer(c, stripX + stripW - 44, 210, 1.8, 12, 68, '#2579eb', 1.75);
+        drawCurlyStreamer(c, stripX + 34, 1180, 1.6, 11, 60, '#2579eb', 1.4);
+        drawCurlyStreamer(c, stripX + stripW - 36, 1240, 1.6, 11, 60, '#cbd5e1', 1.7);
+
+        // Five-point stars (silver and royal blue like the invite)
+        drawFivePointStar(c, stripX + 48, 178, 18, 7.5, '#cbd5e1', -0.2);
+        drawFivePointStar(c, stripX + stripW - 46, 176, 17, 7, '#2579eb', 0.25);
+        drawFivePointStar(c, stripX + 32, 860, 14, 6, '#2579eb', 0.15);
+        drawFivePointStar(c, stripX + stripW - 32, 920, 14, 6, '#cbd5e1', -0.15);
+
+        // Crisp 4-point white/silver sparkles scattered across the strip
+        const sparkles = [
+          [0.29, 0.018, 13], [0.73, 0.018, 14], [0.16, 0.105, 11],
+          [0.84, 0.115, 10], [0.06, 0.165, 9], [0.94, 0.165, 11],
+          [0.06, 0.42, 10], [0.94, 0.48, 10], [0.06, 0.72, 11],
+          [0.94, 0.76, 10], [0.08, 0.87, 13], [0.92, 0.87, 12]
+        ];
+        sparkles.forEach(([rx, ry, r]) => {
+          drawFourPointStar(c, stripX + stripW * rx, stripH * ry, r, r * 0.22, '#ffffff', 0.9);
+        });
+
+        // Metallic confetti squares & dots
+        const confetti = [
+          [0.33, 0.025, 7, 5, '#cbd5e1', 0.4],
+          [0.46, 0.022, 8, 5, '#2579eb', -0.3],
+          [0.62, 0.026, 7, 5, '#93c8ff', 0.6],
+          [0.24, 0.078, 6, 5, '#cbd5e1', 0.2],
+          [0.77, 0.08, 7, 5, '#2579eb', -0.5],
+          [0.05, 0.31, 7, 5, '#93c8ff', 0.3],
+          [0.95, 0.34, 7, 5, '#cbd5e1', -0.4],
+          [0.05, 0.61, 7, 5, '#2579eb', 0.5],
+          [0.95, 0.64, 7, 5, '#93c8ff', -0.2]
+        ];
+        confetti.forEach(([rx, ry, cw, ch, col, ang]) => {
+          c.save();
+          c.translate(stripX + stripW * rx, stripH * ry);
+          c.rotate(ang);
+          c.fillStyle = col;
+          c.fillRect(-cw / 2, -ch / 2, cw, ch);
+          c.restore();
+        });
+
+        // Bottom-left and bottom-right party popper cones (matching bottom corners of invite)
+        // Left popper
+        c.save();
+        c.translate(stripX + 26, stripH - 22);
+        c.rotate(0.65);
+        c.fillStyle = '#3b82f6';
+        c.beginPath();
+        c.moveTo(0, -28);
+        c.lineTo(14, 14);
+        c.lineTo(-14, 14);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#cbd5e1';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(-7, -6);
+        c.lineTo(7, -6);
+        c.moveTo(-10, 4);
+        c.lineTo(10, 4);
+        c.stroke();
+        c.restore();
+
+        // Right popper
+        c.save();
+        c.translate(stripX + stripW - 26, stripH - 22);
+        c.rotate(-0.65);
+        c.fillStyle = '#3b82f6';
+        c.beginPath();
+        c.moveTo(0, -28);
+        c.lineTo(14, 14);
+        c.lineTo(-14, 14);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#cbd5e1';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(-7, -6);
+        c.lineTo(7, -6);
+        c.moveTo(-10, 4);
+        c.lineTo(10, 4);
+        c.stroke();
+        c.restore();
+
+        c.restore();
+      }
+
+      function drawInviteStickerTitle(c, text, cx, cy, fontSize) {
+        c.save();
+        c.font = `400 ${fontSize}px "Caveat Brush", "Montserrat", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+
+        // Soft drop shadow behind white sticker border
+        c.shadowColor = 'rgba(3, 10, 26, 0.75)';
+        c.shadowBlur = 12;
+        c.shadowOffsetY = 5;
+
+        // Thick white sticker outline matching the invite poster
+        c.lineWidth = Math.round(fontSize * 0.22);
+        c.strokeStyle = '#ffffff';
+        c.strokeText(text, cx, cy);
+
+        // Reset shadow for crisp inner fill
+        c.shadowColor = 'transparent';
+        c.shadowBlur = 0;
+        c.shadowOffsetY = 0;
+
+        // Royal blue brush-letter fill matching invite
+        const grad = c.createLinearGradient(cx, cy - fontSize * 0.45, cx, cy + fontSize * 0.45);
+        grad.addColorStop(0, '#0f56b8');
+        grad.addColorStop(0.55, '#0b479e');
+        grad.addColorStop(1, '#083780');
+        c.fillStyle = grad;
+        c.fillText(text, cx, cy);
+
+        // Subtle inner glossy highlight stroke
+        c.lineWidth = 1.5;
+        c.strokeStyle = 'rgba(147, 197, 253, 0.35)';
+        c.strokeText(text, cx, cy - 1);
+
+        c.restore();
+      }
+
+      function drawCoverImage(c, img, x, y, w, h, applyFlashFilter) {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const targetRatio = w / h;
+        const imgRatio = iw / ih;
+
+        let sx = 0;
+        let sy = 0;
+        let sw = iw;
+        let sh = ih;
+
+        if (imgRatio > targetRatio) {
+          sw = ih * targetRatio;
+          sx = (iw - sw) / 2;
+        } else {
+          sh = iw / targetRatio;
+          sy = (ih - sh) / 2;
+        }
+
+        c.save();
+        c.beginPath();
+        c.rect(x, y, w, h);
+        c.clip();
+
+        if (applyFlashFilter) {
+          c.filter = 'contrast(1.09) brightness(1.06) saturate(1.08)';
+        } else {
+          c.filter = 'none';
+        }
+
+        c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+
+        // Subtle warm-crisp direct party flash vignette & highlight if enabled
+        if (applyFlashFilter) {
+          c.filter = 'none';
+          const flashGrad = c.createRadialGradient(
+            x + w * 0.5,
+            y + h * 0.42,
+            w * 0.08,
+            x + w * 0.5,
+            y + h * 0.5,
+            w * 0.78
+          );
+          flashGrad.addColorStop(0, 'rgba(255, 250, 240, 0.11)');
+          flashGrad.addColorStop(0.7, 'rgba(255, 255, 255, 0)');
+          flashGrad.addColorStop(1, 'rgba(5, 14, 36, 0.16)');
+          c.fillStyle = flashGrad;
+          c.fillRect(x, y, w, h);
+        }
+
+        c.restore();
+      }
+
+      function drawCalendarClockIcon(c, x, y, size) {
+        c.save();
+        c.strokeStyle = '#ffffff';
+        c.fillStyle = '#0e1f3d';
+        c.lineWidth = 2.8;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+
+        const calW = size * 0.76;
+        const calH = size * 0.74;
+        const calX = x;
+        const calY = y + size * 0.1;
+
+        // Calendar outer box
+        drawRoundedRectPath(c, calX, calY, calW, calH, 6);
+        c.stroke();
+
+        // Top header bar line
+        c.beginPath();
+        c.moveTo(calX, calY + calH * 0.28);
+        c.lineTo(calX + calW, calY + calH * 0.28);
+        c.stroke();
+
+        // Calendar binder rings
+        c.beginPath();
+        c.moveTo(calX + calW * 0.28, calY - 5);
+        c.lineTo(calX + calW * 0.28, calY + 6);
+        c.moveTo(calX + calW * 0.72, calY - 5);
+        c.lineTo(calX + calW * 0.72, calY + 6);
+        c.stroke();
+
+        // Calendar grid dots
+        c.fillStyle = '#ffffff';
+        const cols = [0.24, 0.5, 0.76];
+        const rows = [0.48, 0.72];
+        rows.forEach((ry) => {
+          cols.forEach((rx) => {
+            c.fillRect(calX + calW * rx - 2.2, calY + calH * ry - 2.2, 4.4, 4.4);
+          });
+        });
+
+        // Overlapping clock circle at bottom-right of calendar (exact match to invite)
+        const clockR = size * 0.27;
+        const clockCx = calX + calW * 0.88;
+        const clockCy = calY + calH * 0.84;
+
+        c.beginPath();
+        c.arc(clockCx, clockCy, clockR, 0, Math.PI * 2);
+        c.fillStyle = '#0e1f3d';
+        c.fill();
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 2.8;
+        c.stroke();
+
+        // Clock hands
+        c.beginPath();
+        c.moveTo(clockCx, clockCy - clockR * 0.52);
+        c.lineTo(clockCx, clockCy);
+        c.lineTo(clockCx + clockR * 0.45, clockCy + clockR * 0.15);
+        c.stroke();
+
+        c.restore();
+      }
+
+      function drawStrip(c, stripIndex, stripX, stripW, stripH) {
+        const centerX = stripX + stripW / 2;
+
+        // 1. Deep Navy Background matching Hues of Blues invite (#0e1f3d)
+        const bgGrad = c.createLinearGradient(stripX, 0, stripX, stripH);
+        bgGrad.addColorStop(0, '#0d1d3a');
+        bgGrad.addColorStop(0.5, '#102344');
+        bgGrad.addColorStop(1, '#0b1933');
+        c.fillStyle = bgGrad;
+        c.fillRect(stripX, 0, stripW, stripH);
+
+        // Clip all strip decorations cleanly inside this 600px strip
+        c.save();
+        c.beginPath();
+        c.rect(stripX, 0, stripW, stripH);
+        c.clip();
+
+        // 2. Confetti, Streamers, Stars, Sparkles & Party Poppers
+        drawConfettiAndDecor(c, stripX, stripW, stripH);
+
+        // 3. Disco Balls positioned identically to the invite poster
+        // Top-left blue disco ball
+        drawDiscoBall(c, stripX + 54, 72, 62, 'blue', 0);
+        // Top-right silver disco ball
+        drawDiscoBall(c, stripX + stripW - 54, 72, 62, 'silver', 0);
+        // Mid-left blue disco ball peeking behind the frames
+        drawDiscoBall(c, stripX + 10, 650, 56, 'blue', null);
+
+        // 4. Top Header: Very Dark Navy Pill Banner ("2026 MRSG YEAREND CELEBRATION")
+        const pillW = 508;
+        const pillH = 44;
+        const pillX = centerX - pillW / 2;
+        const pillY = 38;
+
+        c.save();
+        drawRoundedRectPath(c, pillX, pillY, pillW, pillH, 22);
+        c.fillStyle = '#050d1d';
+        c.fill();
+
+        c.fillStyle = '#ffffff';
+        c.font = '800 20px "Montserrat", "Inter", sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('2026 MRSG YEAREND CELEBRATION', centerX, pillY + pillH / 2 + 1);
+        c.restore();
+
+        // 5. Invite-Matched Brush-Script Sticker Typography: "HUES" / "OF BLUES"
+        drawInviteStickerTitle(c, 'HUES', centerX, 148, 92);
+        drawInviteStickerTitle(c, 'OF BLUES', centerX, 228, 78);
+
+        // 6. 3 Vertical Photo Frames with Crisp White Borders & Drop Shadows
+        const frameOuterW = 472;
+        const frameOuterH = 398;
+        const frameX = centerX - frameOuterW / 2;
+        const firstFrameY = 286;
+        const frameGap = 24;
+        const borderThickness = 14;
+
+        for (let f = 0; f < 3; f++) {
+          const photoSlotIndex = stripIndex * 3 + f;
+          const fy = firstFrameY + f * (frameOuterH + frameGap);
+
+          // Outer frame drop shadow
+          c.save();
+          c.shadowColor = 'rgba(2, 6, 18, 0.78)';
+          c.shadowBlur = 22;
+          c.shadowOffsetY = 9;
+          drawRoundedRectPath(c, frameX, fy, frameOuterW, frameOuterH, 10);
+          c.fillStyle = '#ffffff';
+          c.fill();
+          c.restore();
+
+          // Inner photo cutout coordinates
+          const ix = frameX + borderThickness;
+          const iy = fy + borderThickness;
+          const iw = frameOuterW - borderThickness * 2;
+          const ih = frameOuterH - borderThickness * 2;
+
+          const uploadedImg = photos[photoSlotIndex];
+          if (uploadedImg) {
+            drawCoverImage(c, uploadedImg, ix, iy, iw, ih, directFlashEnabled);
+          } else {
+            // Neat deep-navy placeholder slot with frame number
+            const phGrad = c.createLinearGradient(ix, iy, ix + iw, iy + ih);
+            phGrad.addColorStop(0, '#0a1833');
+            phGrad.addColorStop(1, '#122852');
+            c.fillStyle = phGrad;
+            c.fillRect(ix, iy, iw, ih);
+
+            // Subtle dashed inner border
+            c.save();
+            c.strokeStyle = 'rgba(147, 197, 253, 0.28)';
+            c.lineWidth = 2;
+            c.setLineDash([8, 6]);
+            c.strokeRect(ix + 14, iy + 14, iw - 28, ih - 28);
+            c.restore();
+
+            // Placeholder circle badge & frame number
+            c.save();
+            c.beginPath();
+            c.arc(centerX, iy + ih / 2 - 12, 36, 0, Math.PI * 2);
+            c.fillStyle = 'rgba(37, 121, 235, 0.2)';
+            c.fill();
+            c.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+            c.lineWidth = 2.5;
+            c.stroke();
+
+            c.fillStyle = '#e0f2fe';
+            c.font = '800 32px "Inter", sans-serif';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText(`${photoSlotIndex + 1}`, centerX, iy + ih / 2 - 11);
+
+            c.fillStyle = 'rgba(186, 230, 253, 0.65)';
+            c.font = '600 15px "Inter", sans-serif';
+            c.fillText(`FRAME ${photoSlotIndex + 1}`, centerX, iy + ih / 2 + 42);
+            c.restore();
+          }
+
+          // Subtle inner drop shadow border inside white frame
+          c.save();
+          c.strokeStyle = 'rgba(10, 22, 48, 0.28)';
+          c.lineWidth = 3;
+          c.strokeRect(ix + 1.5, iy + 1.5, iw - 3, ih - 3);
+          c.restore();
+        }
+
+        // 7. Bottom Footer Box matching the Hues of Blues Invite Poster
+        const footerW = 508;
+        const footerH = 112;
+        const footerX = centerX - footerW / 2;
+        const footerY = 1572;
+
+        c.save();
+        drawRoundedRectPath(c, footerX, footerY, footerW, footerH, 16);
+        c.fillStyle = 'rgba(10, 23, 48, 0.9)';
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = '#ffffff';
+        c.stroke();
+
+        // Combined Calendar + Clock Icon on the left (matching invite poster)
+        drawCalendarClockIcon(c, footerX + 22, footerY + 26, 56);
+
+        // Two-line event text in crisp white bold typography
+        const textStartX = footerX + 96;
+        c.fillStyle = '#ffffff';
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+
+        // Line 1: DECEMBER 10, 2026 • 6:00 PM
+        c.font = '800 20px "Montserrat", "Inter", sans-serif';
+        c.fillText('DECEMBER 10, 2026 • 6:00 PM', textStartX, footerY + 40);
+
+        // Line 2: TGT 2F REACH, LEAP & PLUNGE
+        c.font = '800 19.5px "Montserrat", "Inter", sans-serif';
+        c.fillText('TGT 2F REACH, LEAP & PLUNGE', textStartX, footerY + 74);
+
+        c.restore();
+
+        // Subtle tagline underneath footer matching bottom of poster
+        c.save();
+        c.fillStyle = '#ffffff';
+        c.font = '800 16px "Montserrat", "Inter", sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('FOOD, DRINKS, & CHILL VIBES AWAIT!', centerX, 1726);
+        c.restore();
+
+        c.restore(); // End strip clipping
+      }
+
+      function drawScissorIcon(c, cx, cy, angleRad) {
+        c.save();
+        c.translate(cx, cy);
+        c.rotate(angleRad);
+
+        // Dark circular pill behind scissor for crisp visibility
+        c.beginPath();
+        c.arc(0, 0, 15, 0, Math.PI * 2);
+        c.fillStyle = '#071330';
+        c.fill();
+        c.strokeStyle = 'rgba(255,255,255,0.6)';
+        c.lineWidth = 1.2;
+        c.stroke();
+
+        // Vector scissor blades & handles
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 2;
+        c.lineCap = 'round';
+
+        // Blades
+        c.beginPath();
+        c.moveTo(-5, -8);
+        c.lineTo(4, 4);
+        c.moveTo(5, -8);
+        c.lineTo(-4, 4);
+        c.stroke();
+
+        // Finger rings
+        c.beginPath();
+        c.arc(-4.5, 6.5, 3, 0, Math.PI * 2);
+        c.stroke();
+        c.beginPath();
+        c.arc(4.5, 6.5, 3, 0, Math.PI * 2);
+        c.stroke();
+
+        c.restore();
+      }
+
+      function drawCutGuides(c, W, H) {
+        const midX = W / 2; // 600px
+
+        c.save();
+        // Crisp vertical white dashed cut line down center
+        c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        c.lineWidth = 2;
+        c.setLineDash([12, 10]);
+        c.beginPath();
+        c.moveTo(midX, 0);
+        c.lineTo(midX, H);
+        c.stroke();
+        c.restore();
+
+        // Scissor icons at top and bottom of center cut line
+        drawScissorIcon(c, midX, 24, 0);
+        drawScissorIcon(c, midX, H - 24, Math.PI);
+
+        // Subtle outer corner trim marks
+        c.save();
+        c.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        c.lineWidth = 1.5;
+        const m = 18;
+        // Top-left
+        c.beginPath(); c.moveTo(0, m); c.lineTo(m, m); c.moveTo(m, 0); c.lineTo(m, m); c.stroke();
+        // Top-right
+        c.beginPath(); c.moveTo(W, m); c.lineTo(W - m, m); c.moveTo(W - m, 0); c.lineTo(W - m, m); c.stroke();
+        // Bottom-left
+        c.beginPath(); c.moveTo(0, H - m); c.lineTo(m, H - m); c.moveTo(m, H); c.lineTo(m, H - m); c.stroke();
+        // Bottom-right
+        c.beginPath(); c.moveTo(W, H - m); c.lineTo(W - m, H - m); c.moveTo(W - m, H); c.lineTo(W - m, H - m); c.stroke();
+        c.restore();
+      }
+
+      function renderPhotoboothCanvas() {
+        const W = 1200;
+        const H = 1800;
+        const stripW = W / 2; // 600px each
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Left Strip (Frames 1-3)
+        drawStrip(ctx, 0, 0, stripW, H);
+
+        // Right Strip (Frames 4-6)
+        drawStrip(ctx, 1, stripW, stripW, H);
+
+        // Center Dashed Cut Line & Scissor Guides
+        drawCutGuides(ctx, W, H);
+      }
+
+      // --- Export Print-Ready 4R PNG ---
+      function triggerCanvasDownload() {
+        try {
+          renderPhotoboothCanvas();
+          const dataUrl = canvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          link.download = 'MRSG-Hues-Of-Blues-Photobooth.png';
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('Exported MRSG-Hues-Of-Blues-Photobooth.png (1200×1800 px)!', 'success');
+        } catch (err) {
+          showToast('Unable to export PNG. Please try again.', 'error');
+        }
+      }
+
+      downloadBtn.addEventListener('click', triggerCanvasDownload);
+
+      // --- 1-Tap Native Mobile Share / Save to Photos (No Sign-In Required) ---
+      async function triggerNativeShareOrSave() {
+        try {
+          renderPhotoboothCanvas();
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+          if (!blob) {
+            triggerCanvasDownload();
+            return;
+          }
+
+          const file = new File([blob], 'MRSG-Hues-Of-Blues-Photobooth.png', { type: 'image/png' });
+
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: 'MRSG "Hues of Blues" Photobooth',
+              text: 'Our 2026 MRSG Yearend Celebration photobooth strip!'
+            });
+            showToast('Shared / Saved your 4R photobooth strip!', 'success');
+          } else {
+            // Desktop or browser without file share support falls back cleanly to PNG download
+            triggerCanvasDownload();
+          }
+        } catch (err) {
+          // Ignore user cancelling the native share sheet; otherwise fallback to download
+          if (err && err.name !== 'AbortError') {
+            triggerCanvasDownload();
+          }
+        }
+      }
+
+      nativeShareBtn.addEventListener('click', triggerNativeShareOrSave);
+
+      // --- Mobile Sticky Bottom Dock Actions ---
+      if (mobileJumpPreviewBtn && previewSection) {
+        mobileJumpPreviewBtn.addEventListener('click', () => {
+          previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      if (mobileQuickShareBtn) {
+        mobileQuickShareBtn.addEventListener('click', triggerNativeShareOrSave);
+      }
+
+      // --- Built-In QR Code Modal Logic ---
+      openQrBtn.addEventListener('click', () => {
+        const activeUrl = window.location.href;
+
+        qrUrlDisplay.textContent = activeUrl;
+
+        if (lastQrUrl !== activeUrl && typeof QRCode !== 'undefined') {
+          qrCodeBox.innerHTML = '';
+          new QRCode(qrCodeBox, {
+            text: activeUrl,
+            width: 210,
+            height: 210,
+            colorDark: '#0d1d3a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H
+          });
+          lastQrUrl = activeUrl;
+        }
+
+        qrModal.classList.remove('hidden');
+        qrModal.classList.add('flex');
+      });
+
+      closeQrBtn.addEventListener('click', () => {
+        qrModal.classList.add('hidden');
+        qrModal.classList.remove('flex');
+      });
+
+      qrModal.addEventListener('click', (e) => {
+        if (e.target === qrModal) {
+          qrModal.classList.add('hidden');
+          qrModal.classList.remove('flex');
+        }
+      });
+
+      copyLinkBtn.addEventListener('click', () => {
+        const urlToCopy = qrUrlDisplay.textContent;
+        const tempInput = document.createElement('input');
+        tempInput.value = urlToCopy;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand('copy');
+          showToast('Booth link copied to clipboard!', 'success');
+        } catch (_) {
+          showToast('Could not copy link automatically.', 'warning');
+        }
+        document.body.removeChild(tempInput);
+      });
+
+      downloadQrBtn.addEventListener('click', () => {
+        const qrCanvas = qrCodeBox.querySelector('canvas');
+        const qrImg = qrCodeBox.querySelector('img');
+        let dataUrl = '';
+
+        if (qrCanvas) {
+          dataUrl = qrCanvas.toDataURL('image/png');
+        } else if (qrImg && qrImg.src) {
+          dataUrl = qrImg.src;
+        }
+
+        if (!dataUrl) {
+          showToast('QR code still generating, please try again.', 'warning');
+          return;
+        }
+
+        const link = document.createElement('a');
+        link.download = 'MRSG-Hues-Of-Blues-Booth-QR.png';
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Saved Booth QR Code PNG!', 'success');
+      });
+
+      // --- Initialize App ---
+      renderSlotCards();
+      renderPhotoboothCanvas();
+
+      // Re-render once Google Fonts finish loading so brush script font renders cleanly on canvas
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          renderPhotoboothCanvas();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
